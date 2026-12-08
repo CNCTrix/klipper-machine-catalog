@@ -83,3 +83,9 @@ note were updated to match.
 2. A `locked` record (a vendor ecosystem that will not run Klipper) and a
    `needs-board-swap` record, so those statuses have examples.
 3. Wire `yudx-klipper` to a pinned snapshot, with its CI validating what it pins.
+
+## 2026-12-08 rule scope
+
+- `AGENTS.md` now states that the shared rules cover every CNCTrix repository,
+  present and future; the canonical copy is `AGENTS-TEMPLATE.md` in
+  `CNCTrix/CNCTrix`, and a repo may add rules but never weaken them.

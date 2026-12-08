@@ -2,6 +2,10 @@
 
 These rules are mandatory for every agent session in this repository.
 
+These rules apply to every CNCTrix repository, present and future, and to its
+checkout under `G:\Projects`. The shared set is `AGENTS-TEMPLATE.md` in
+`CNCTrix/CNCTrix`; this file may add rules for this project, never weaken them.
+
 ## 1. Repository and checkout
 
 - The clone lives under `G:\Projects\klipper-machine-catalog`; the GitHub repository
