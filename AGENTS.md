@@ -21,7 +21,7 @@ These rules are mandatory for every agent session in this repository.
 ## 3. End every turn by publishing
 
 - Update `PROGRESS.md` in place with verified facts, decisions and the next step.
-  Keep it under 120 lines.
+  Keep it under 200 lines.
 - One topic per commit. Stage only the files that change belongs to, commit, and
   push to `origin`. If nothing changed, verify the tree is clean; do not create an
   empty commit.

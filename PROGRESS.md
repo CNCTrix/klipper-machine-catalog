@@ -1,6 +1,6 @@
 # Progress — klipper machine catalog
 
-Agent rule: keep `PROGRESS.md` under 120 lines.
+Agent rule: keep `PROGRESS.md` under 200 lines.
 
 Published state: public repository, early. 101 records; no repository consumes the
 format yet.
