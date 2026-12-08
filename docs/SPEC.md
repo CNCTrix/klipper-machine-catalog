@@ -5,21 +5,20 @@ Nothing in `corexy-klipper-config-gen` or `yudx-klipper` reads this format yet.
 
 ## Purpose
 
-One record per prebuilt CoreXY / Monolith machine, describing the machine **as
-shipped**, so a conversion (YUDX or any other modification) knows what is actually
-under the hood instead of guessing.
+One record per prebuilt printer, describing the machine **as shipped**, so a
+conversion (YUDX or any other modification) knows what is actually under the hood
+instead of guessing.
 
 The record answers one question: *can this machine run Klipper, and on which pins?*
 
 ## Scope
 
-- **Kinematics:** CoreXY or Monolith only.
-- **Drive:** AB (two XY motors) or AWD (four).
-- **Gantry:** flying (bed fixed, gantry moves in Z) or fixed (bed moves in Z).
-- **Machines:** prebuilt consumer printers and kits.
-- **Out of scope:** Cartesian, CoreXZ, delta, and custom one-offs — those belong to
-  the generator's layout presets, which plan a build rather than describe an
-  existing one.
+- **Kinematics:** anything Klipper supports — cartesian, CoreXY, CoreXZ, hybrid,
+  delta, deltesian, polar.
+- **Manufacturers:** any. Kit vendors and retail brands alike.
+- **Machines:** prebuilt printers only.
+- **Out of scope:** custom builds assembled from chosen parts. Those belong to a
+  generator, which plans a machine rather than describing one that exists.
 
 ## The one rule
 
@@ -46,9 +45,11 @@ A revision may override `build_volume_mm` when the volume really changed.
 | `id` | string (slug) | yes | Stable, e.g. `voron-24`. Never reused. |
 | `maker` | string | yes | Project or vendor name. |
 | `model` | string | yes | Marketing name as printed on the machine. |
-| `kinematics` | enum | yes | `corexy` \| `monolith` |
-| `drive` | enum | yes | `ab` \| `awd` |
-| `gantry` | enum | yes | `flying` \| `fixed` |
+| `kinematics` | enum | yes | The Klipper kinematics value: `cartesian`, `corexy`, `corexz`, `hybrid_corexy`, `hybrid_corexz`, `delta`, `deltesian`, `polar`, `rotary_delta`, `winch`. |
+| `xy_motors` | integer | yes | Steppers driving X and Y, or a delta's towers: 2 for a bedslinger or an AB CoreXY, 3 for a delta, 4 for AWD. |
+| `z_motion` | enum | no | `bed`, `gantry` or `toolhead`. Absent when the source does not say. |
+| `bed_moves` | enum | no | `none` or `y`; a bedslinger moves the bed in Y. Absent when the source does not say. |
+| `extruders` | integer | no | 1–4. |
 | `build_volume_mm` | object | yes | `{ "x": n, "y": n, "z": n }` — usable volume, not frame size. |
 | `z_motors` | integer | yes | 2, 3 or 4. |
 | `klipper_status` | enum | yes | Four values, defined below. |
@@ -119,11 +120,11 @@ toolhead electronics are **not** catalog data. What the machine side still needs
 Deliberately absent: hotend heater, hotend thermistor, part-cooling fan, extruder
 stepper, probe/toolhead board pins. The Hydra and the toolhead board own those.
 
-The schema enforces the XY count from `drive`: an AB record may list one X and one Y
-motor, an AWD record must list two of each. It cannot compare the length of
-`pins.z_motors` with the record's `z_motors`, because JSON Schema has no way to equate
-a sibling's value with an array length — a consumer using Z pins must check that
-itself.
+The schema ties the geometry to the kinematics: a `corexy` record declares 2 or 4 XY
+motors, a `cartesian` record exactly 2, and a `delta` record 0 Z motors with the
+toolhead carrying Z. It cannot compare the length of `pins.z_motors` with the
+record's `z_motors`, because JSON Schema has no way to equate a sibling's value with
+an array length — a consumer using Z pins must check that itself.
 
 ## Provenance
 

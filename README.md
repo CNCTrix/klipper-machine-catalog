@@ -1,36 +1,32 @@
-# corexy-klipper-catalog
+# klipper-machine-catalog
 
-**Status: early.** Three records exist, all transcribed from the manufacturer's own
-published Klipper configuration: **Voron 2.4 (350)**, **Voron Trident (350)** and
-**Sovol SV08**. None has been checked on hardware, and no CNCTrix repository reads
-this format yet.
+**Status: early.** 101 records: 98 generated from Klipper's own shipped printer
+configurations at a pinned commit, plus three hand-written (Voron 2.4 350, Voron
+Trident 350, Sovol SV08). Nothing has been checked on hardware, and no CNCTrix
+repository reads this format yet.
 
 ## What it is
 
-One record per prebuilt CoreXY or Monolith printer, describing the machine **as it
-shipped**: kinematics, drive, gantry style, build volume, Z motor count, mainboard,
-MCU and flash method, whether Klipper can run on it, the pins that survive a
-tool-changer modification, and where every one of those facts came from.
+One record per **prebuilt** printer — any manufacturer, any kinematics — describing
+the machine **as it shipped**: geometry, board, whether Klipper can run on it, and
+the pins that survive a modification, with a source for every one of them.
 
-## Why it exists
+It answers one question: **can this machine run Klipper, and on which pins?**
 
-[`corexy-klipper-config-gen`](https://github.com/CNCTrix/corexy-klipper-config-gen)
-plans a machine from chosen parts.
-[`yudx-klipper`](https://github.com/CNCTrix/yudx-klipper) converts a machine it is
-given. Neither should have to guess what a retail printer actually ships with —
-that guessing is where wrong pin maps and dead boards come from.
+## What it is not
 
-The catalog answers one question: **can this machine run Klipper, and on which pins?**
+A catalog of custom builds. If you are assembling a machine from chosen parts, that
+is a generator's job ([`corexy-klipper-config-gen`](https://github.com/CNCTrix/corexy-klipper-config-gen)),
+not a catalog of things that already exist.
 
 ## Scope
 
-- CoreXY or Monolith kinematics.
-- AB (two XY motors) or AWD (four).
-- Flying gantry (bed fixed, gantry moves in Z) or fixed gantry (bed moves in Z).
-- Prebuilt consumer printers and kits.
-
-Out of scope: Cartesian, CoreXZ, delta, and custom one-offs. Those belong to the
-generator's layout presets, which plan a build rather than describe an existing one.
+- Any kinematics Klipper supports: cartesian, CoreXY, CoreXZ, hybrid, delta,
+  deltesian, polar.
+- Any manufacturer, from kit vendors to retail brands.
+- `klipper_status` says which of these are true: `open` (vendor ships open
+  firmware), `stock-board-capable` (proprietary firmware, stock board flashable),
+  `needs-board-swap`, `locked` (will not run Klipper at all).
 
 ## Rules
 
@@ -38,35 +34,32 @@ generator's layout presets, which plan a build rather than describe an existing 
    converting. Anything a modification replaces is not catalog data.
 2. **`unverified` is a valid answer.** A record with no pin map or no verifier still
    informs a buyer, and must never be used to generate a config.
-3. **No record claims behaviour on hardware.** A pin map is read from documentation
-   or the board, never inferred from a successful compile.
-4. **Consumers pin a snapshot**, not a branch: upgrading is a deliberate commit in
-   the consuming repository.
+3. **No record claims behaviour on hardware.** A pin map is read from a source, never
+   inferred from a successful compile.
+4. **Consumers pin a snapshot**, not a branch.
 
-## Deliberately excluded
+## Where the records come from
 
-- **Bed wattage, PSU sizing, mains-or-DC.** Build-planning values. A conversion
-  needs the heater pin, the thermistor type and `max_power`.
-- **Changer fit or dock suitability.** Already answered by kinematics, drive and
-  gantry style.
-- **Toolhead-side wiring.** Hotend heater and thermistor, part fan, extruder stepper
-  and probe pins are replaced by the modification.
+- **Generated** — `tools/extract-klipper-configs.mjs` reads the configs Klipper
+  ships in `config/printer-*.cfg` and writes one record per machine. Every generated
+  record names the commit it came from and says it was generated, not checked.
+- **Hand-written** — records for machines whose vendor publishes a full Klipper
+  config with a board and flash method worth naming (the Vorons, the Sovol SV08).
 
-## Layout
+Regenerate the Klipper-derived set:
 
-A record splits into identity and geometry at the top, and everything electrical —
-mainboard, pins, pin map source — on each **revision**, because a mid-production
-board swap invalidates a pin map.
+```sh
+node tools/extract-klipper-configs.mjs \
+  --dir <klipper>/config --commit <sha> --out printers
+```
 
-## Records
+A config without `position_max` on all three axes is skipped rather than given an
+invented build volume — that is why ten of Klipper's 108 configs (deltas and a few
+older machines) have no record yet.
 
-| Record | Kinematics | Gantry | Z motors | Klipper | Pins |
-|---|---|---|---|---|---|
-| [`voron-24-350`](printers/voron-24-350.json) | CoreXY | flying | 4 | `open` | motion, endstops, controller fan |
-| [`voron-trident-350`](printers/voron-trident-350.json) | CoreXY | fixed | 3 | `open` | motion, endstops, bed heater, controller fan |
-| [`sovol-sv08`](printers/sovol-sv08.json) | CoreXY | flying | 4 | `open` | complete, sensorless X/Y on TMC2209 endstops |
+## Validation
 
-Every record and the fixture are validated against the schema on each push
+Every record and the fixture are checked against the schema on each push
 ([`.github/workflows/validate.yml`](.github/workflows/validate.yml)). Locally:
 
 ```sh
@@ -74,21 +67,16 @@ npx --yes ajv-cli@5 validate -s schema/catalog.schema.json \
   -d schema/example.json -d "printers/*.json" --spec=draft2020
 ```
 
-A record says what its source says and nothing more: where a vendor config leaves a
-pin as a build-time choice — the Voron bed heater, for instance — the field is absent
-and the record explains why.
-
 ## Where things are
 
 - [`printers/`](printers) — one JSON file per machine.
-- [`docs/SPEC.md`](docs/SPEC.md) — the record specification, the three decisions that
-  shaped it, and what the first records changed.
 - [`schema/catalog.schema.json`](schema/catalog.schema.json) — JSON Schema draft
-  2020-12 (v0).
-- [`schema/example.json`](schema/example.json) — fixture with placeholder values,
-  kept because it must validate.
-- `PROGRESS.md` — current state, updated every session.
+  2020-12.
+- [`schema/example.json`](schema/example.json) — placeholder fixture, must validate.
+- [`tools/`](tools) — the extractor.
+- [`docs/SPEC.md`](docs/SPEC.md) — the record specification, the decisions behind
+  it, and what the first records changed.
 
 ## Licence
 
-GPL-3.0, matching the two repositories this catalog is meant to feed.
+GPL-3.0, matching the repositories this catalog is meant to feed.

@@ -1,8 +1,8 @@
-# Progress — corexy-klipper-catalog
+# Progress — klipper machine catalog
 
 Agent rule: keep `PROGRESS.md` under 120 lines.
 
-Published state: public repository, early. Three records; no repository consumes this
+Published state: public repository, early. 101 records; no repository consumes the
 format yet.
 
 ## 2026-12-08 repository created
@@ -13,69 +13,66 @@ format yet.
 
 ## 2026-12-08 the three open questions decided
 
-1. **Board and pins live on the revision.** A production board swap invalidates a pin
-   map, so a record-level board would be false for the owner's revision. Identity and
-   geometry stay on the record; a revision may override `build_volume_mm`.
-   `klipper_status` stays on the record: a swap changes pins, not feasibility.
+1. **Board and pins live on the revision**, because a production board swap
+   invalidates a pin map. Identity and geometry stay on the record; a revision may
+   override `build_volume_mm`. `klipper_status` stays on the record.
 2. **A record may be published with no pins**, and `verified_by: null` is legal. The
    guarantee is on the consumer: no pins, or unverified, never generates a config.
 3. **The schema comes before the first record**, so the format is decided once.
 
-## 2026-12-08 first three records
+## 2026-12-08 scope widened: any prebuilt printer, any manufacturer
 
-All transcribed from the manufacturer's published Klipper configuration, pinned to a
-commit. None checked on hardware, so every record has `verified_by: null`.
+The catalog is not CoreXY-only. Custom builds stay out (the generator covers them);
+everything that can be bought, flashed and run under Klipper is in.
 
-- `printers/voron-24-350.json` — CoreXY, flying gantry, 4 Z, `open`. Source:
-  `VoronDesign/Voron-2` Octopus config at `a8b8ec9`. Volume 350x350x330 from
-  `docs.vorondesign.com/hardware.html`.
-- `printers/voron-trident-350.json` — CoreXY, fixed gantry, 3 Z, `open`. Source:
-  `VoronDesign/Voron-Trident` Octopus config at `e54b10b`. Volume 350x350x250 from the
-  repository's stated recommended sizes.
-- `printers/sovol-sv08.json` — CoreXY, flying gantry, 4 Z, 350x350x345, `open`.
-  Source: `Sovol3d/SV08` shipped `printer.cfg` backup at `6696cfe`. X and Y home on
-  TMC2209 virtual endstops; two STM32F103 boards (main and `extra_mcu`); bed
-  thermistor is the vendor's inline `my_thermistor` definition.
+- **98 records generated** from Klipper's own shipped `config/printer-*.cfg` set at
+  commit `f7e0207`, via `tools/extract-klipper-configs.mjs`. The script is committed
+  and re-runnable; each record names its source URL and says it was generated, not
+  checked.
+- **3 records hand-written** from vendor configs: Voron 2.4 350 (`a8b8ec9`), Voron
+  Trident 350 (`e54b10b`), Sovol SV08 (`6696cfe`).
+- **10 of 108 Klipper configs skipped**: no `position_max` on all three axes, mostly
+  deltas (Kossel, Rostock, Flsun Q5/QQS, Micromake D1, Monoprice Mini Delta). A
+  build volume is not invented for them; they need a delta-specific volume rule.
 
-The records changed the schema three times:
+Schema generalised for the wider scope:
 
-- `enable` is optional on a motor: both Voron configs omit it on one Z driver, and
-  inventing a value would be a guess.
-- `uart` (a two-element pair) became `uart_pin` (one string): a TMC2209 has one UART
-  pin, and the pair matched no real board.
-- `flash` gained `vendor-installed` and `unknown`, so a machine that ships with
-  Klipper and an undocumented board are both recordable honestly.
-
-Settled rule: where a vendor config leaves a value commented out as a build-time
-choice (the Voron bed `heater_pin`, `sensor_type`), the field is absent and `notes`
-says why. Absent is not unknown.
+- `kinematics` is the Klipper value: cartesian, corexy, corexz, hybrid_corexy,
+  hybrid_corexz, delta, deltesian, polar, rotary_delta, winch.
+- `drive`/`gantry` replaced by `xy_motors` (2 for a bedslinger or AB CoreXY, 3 for a
+  delta, 4 for AWD), with optional `z_motion` (`bed`/`gantry`/`toolhead`),
+  `bed_moves` (`none`/`y`) and `extruders`.
+- `pins.tower_motors` for delta towers, `endstops` gained `a`/`b`/`c`.
+- `allOf` rules: corexy declares 2 or 4 XY motors, cartesian exactly 2, delta 0 Z
+  motors with Z on the toolhead.
 
 ## What exists
 
-- `schema/catalog.schema.json` — JSON Schema draft 2020-12. Requires `mainboard` and
-  `pin_map_source` when `pins` is present, confines `flash` and `klipper_status` to
-  enums, rejects unknown properties, and enforces the XY motor count from `drive`.
-- `schema/example.json` — placeholder fixture, must validate.
-- `.github/workflows/validate.yml` — runs the same check on every push to `main`, on
-  pull requests and on demand; actions pinned by SHA.
-- Validation is `npx --yes ajv-cli@5 validate -s schema/catalog.schema.json -d
-  schema/example.json -d "printers/*.json" --spec=draft2020`.
+- `printers/` — 101 records. `schema/catalog.schema.json` — draft 2020-12.
+  `schema/example.json` — placeholder fixture. `tools/extract-klipper-configs.mjs`.
+- `.github/workflows/validate.yml` — validates the fixture and every record on push,
+  pull request and on demand; actions pinned by SHA.
+- Checks run at authoring time: all 101 records plus the fixture validate, ids are
+  unique, and 14 negative fixtures are refused (missing board, missing source,
+  unknown status, record-level `psu_watts`, wrong motor counts, `klipper_status` on a
+  revision, `max_power` above 1, sourceless URL, bad date, bad `flash`, toolhead pin,
+  numeric `enable`).
 
 ## Known gaps
 
-- No consumer reads this format. Nothing is pinned into `yudx-klipper` or the
-  generator.
-- The schema can enforce the XY motor count but not that `pins.z_motors` has as many
-  entries as the record's `z_motors`; a consumer must check that.
-- No verification workflow beyond "transcribed from a pinned source", no issue
-  template for new machines, no hardware checks of any record.
-- Only three records, all Voron-family or a Voron derivative. No `locked` or
-  `needs-board-swap` example exists yet, so those statuses are untested in practice.
+- Generated records carry `mainboard.mcu: "unknown"` where the config header does not
+  name the chip, and `id: "stock-mainboard"` for the board itself.
+- Build volume for generated records is `position_max` (maximum travel), not the
+  manufacturer's marketing figure.
+- No `locked` or `needs-board-swap` record exists yet, so those statuses have no
+  worked example.
+- Deltas and a few older machines have no record (see above).
+- No consumer reads this format; nothing is pinned into `yudx-klipper` or the
+  generator. No verification workflow, no issue template, no hardware checks.
 
 ## Next steps
 
-1. Record a machine with `klipper_status` other than `open` so the other statuses have
-   a worked example.
-2. Add two consumer CoreXY machines with published pin maps.
-3. Wire `yudx-klipper` to a pinned snapshot, with its CI validating the records it
-   pins.
+1. A delta volume rule, so the ten skipped machines can be recorded.
+2. A `locked` record (a vendor ecosystem that will not run Klipper) and a
+   `needs-board-swap` record, so those statuses have examples.
+3. Wire `yudx-klipper` to a pinned snapshot, with its CI validating what it pins.
