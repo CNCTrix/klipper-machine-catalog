@@ -1,11 +1,12 @@
-# Agent rules — corexy-klipper-catalog
+# Agent rules — klipper-machine-catalog
 
 These rules are mandatory for every agent session in this repository.
 
 ## 1. Repository and checkout
 
-- The clone lives under `G:\Projects\corexy-klipper-catalog`; the GitHub repository
-  is `CNCTrix/corexy-klipper-catalog`.
+- The clone lives under `G:\Projects\klipper-machine-catalog`; the GitHub repository
+  is `CNCTrix/klipper-machine-catalog` (formerly `corexy-klipper-catalog`, which
+  redirects).
 - Work only against this repository and edit it through the checkout. Never read or
   write paths outside `G:\Projects`, and never use a personal or profile path in a
   tracked file, a commit message or a commit author. Write `%USERPROFILE%` or a

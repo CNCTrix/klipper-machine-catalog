@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/CNCTrix/corexy-klipper-catalog/schema/catalog.schema.json",
+  "$id": "https://github.com/CNCTrix/klipper-machine-catalog/schema/catalog.schema.json",
   "title": "Klipper machine record",
   "description": "One prebuilt printer, described as shipped. Custom builds are out of scope: they belong to a generator. A revision carries the board and pins, because a production board swap invalidates a pin map.",
   "type": "object",

@@ -46,6 +46,13 @@ Schema generalised for the wider scope:
 - `allOf` rules: corexy declares 2 or 4 XY motors, cartesian exactly 2, delta 0 Z
   motors with Z on the toolhead.
 
+## 2026-12-08 renamed
+
+The repository was `corexy-klipper-catalog`. With cartesian, delta and other
+kinematics in scope that name was a lie, so it became `klipper-machine-catalog`.
+GitHub redirects the old URL; `AGENTS.md`, the schema `$id` and the local backup
+note were updated to match.
+
 ## What exists
 
 - `printers/` — 101 records. `schema/catalog.schema.json` — draft 2020-12.
