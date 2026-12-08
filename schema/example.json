@@ -20,13 +20,13 @@
         "notes": "Placeholder values."
       },
       "pins": {
-        "x_motors": [{ "stepper": "PA0", "dir": "PA1", "enable": "PA2", "uart": ["PA3", "PA4"] }],
-        "y_motors": [{ "stepper": "PB0", "dir": "PB1", "enable": "PB2", "uart": ["PB3", "PB4"] }],
+        "x_motors": [{ "stepper": "PA0", "dir": "PA1", "enable": "PA2", "uart_pin": "PA3" }],
+        "y_motors": [{ "stepper": "PB0", "dir": "PB1", "enable": "PB2", "uart_pin": "PB3" }],
         "z_motors": [
-          { "stepper": "PC0", "dir": "PC1", "enable": "PC2", "uart": ["PC3", "PC4"] },
-          { "stepper": "PC6", "dir": "PC7", "enable": "PC8", "uart": ["PC9", "PC10"] },
-          { "stepper": "PC11", "dir": "PC12", "enable": "PC13", "uart": ["PC14", "PC15"] },
-          { "stepper": "PD0", "dir": "PD1", "enable": "PD2", "uart": ["PD3", "PD4"] }
+          { "stepper": "PC0", "dir": "PC1", "enable": "PC2", "uart_pin": "PC3" },
+          { "stepper": "PC6", "dir": "PC7", "uart_pin": "PC9" },
+          { "stepper": "PC11", "dir": "PC12", "enable": "PC13", "uart_pin": "PC14" },
+          { "stepper": "PD0", "dir": "PD1", "enable": "PD2", "uart_pin": "PD3" }
         ],
         "endstops": { "x": "PD8", "y": "PD9", "z": "PD10" },
         "bed_heater": { "pin": "PA8", "max_power": 1.0 },

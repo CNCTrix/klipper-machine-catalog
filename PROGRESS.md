@@ -2,75 +2,80 @@
 
 Agent rule: keep `PROGRESS.md` under 120 lines.
 
-Published state: public repository, specification only. No printer records yet, and
-no repository consumes this format.
+Published state: public repository, early. Three records; no repository consumes this
+format yet.
 
 ## 2026-12-08 repository created
 
 - Public, GPL-3.0, matching `corexy-klipper-config-gen` and `yudx-klipper`.
-- `README.md` states the scope, the four rules and what is deliberately excluded.
-- `docs/SPEC.md` is the per-printer record spec: identity, kinematics/drive/gantry,
-  build volume, Z motors, per-revision mainboard + MCU + flash method,
-  `klipper_status`, the pins that survive a YUDX modification, provenance.
+- `README.md`: scope, the four rules, what is deliberately excluded.
+- `docs/SPEC.md`: the per-printer record spec.
 
 ## 2026-12-08 the three open questions decided
 
-1. **Board and pins live on the revision**, not the record. A production board swap
-   invalidates a pin map, so a record-level board would be false for whichever
-   revision the owner has. Identity and geometry stay on the record; a revision may
-   override `build_volume_mm`. `klipper_status` stays on the record, because a board
-   swap changes pins, not whether the machine can run Klipper.
+1. **Board and pins live on the revision.** A production board swap invalidates a pin
+   map, so a record-level board would be false for the owner's revision. Identity and
+   geometry stay on the record; a revision may override `build_volume_mm`.
+   `klipper_status` stays on the record: a swap changes pins, not feasibility.
 2. **A record may be published with no pins**, and `verified_by: null` is legal. The
-   guarantee belongs to the consumer: no pins, or an unverified record, may be shown
-   but never turned into a config.
-3. **The schema comes before the first record**, so the format is decided once
-   instead of emerging from whatever the first records happen to contain.
+   guarantee is on the consumer: no pins, or unverified, never generates a config.
+3. **The schema comes before the first record**, so the format is decided once.
+
+## 2026-12-08 first three records
+
+All transcribed from the manufacturer's published Klipper configuration, pinned to a
+commit. None checked on hardware, so every record has `verified_by: null`.
+
+- `printers/voron-24-350.json` — CoreXY, flying gantry, 4 Z, `open`. Source:
+  `VoronDesign/Voron-2` Octopus config at `a8b8ec9`. Volume 350x350x330 from
+  `docs.vorondesign.com/hardware.html`.
+- `printers/voron-trident-350.json` — CoreXY, fixed gantry, 3 Z, `open`. Source:
+  `VoronDesign/Voron-Trident` Octopus config at `e54b10b`. Volume 350x350x250 from the
+  repository's stated recommended sizes.
+- `printers/sovol-sv08.json` — CoreXY, flying gantry, 4 Z, 350x350x345, `open`.
+  Source: `Sovol3d/SV08` shipped `printer.cfg` backup at `6696cfe`. X and Y home on
+  TMC2209 virtual endstops; two STM32F103 boards (main and `extra_mcu`); bed
+  thermistor is the vendor's inline `my_thermistor` definition.
+
+The records changed the schema three times:
+
+- `enable` is optional on a motor: both Voron configs omit it on one Z driver, and
+  inventing a value would be a guess.
+- `uart` (a two-element pair) became `uart_pin` (one string): a TMC2209 has one UART
+  pin, and the pair matched no real board.
+- `flash` gained `vendor-installed` and `unknown`, so a machine that ships with
+  Klipper and an undocumented board are both recordable honestly.
+
+Settled rule: where a vendor config leaves a value commented out as a build-time
+choice (the Voron bed `heater_pin`, `sensor_type`), the field is absent and `notes`
+says why. Absent is not unknown.
 
 ## What exists
 
-- `schema/catalog.schema.json` — JSON Schema draft 2020-12, v0. Requires
-  `mainboard` and `pin_map_source` whenever `pins` is present
-  (`dependentRequired`), confines `flash` and `klipper_status` to their enums,
-  rejects unknown properties at every level, and enforces the XY motor count from
-  `drive` (AB one of each, AWD two of each).
-- `schema/example.json` — fixture with placeholder values, no real printer data.
-- `format` keywords became patterns (URL scheme, `YYYY-MM-DD`) after strict AJV
-  refused `format: "uri"` without the formats plugin — an unvalidated format is
-  worse than none, since a validator that ignores it still reports success.
-- Verified at authoring time, nothing runs it automatically yet:
-  `npx --yes ajv-cli@5 validate -s schema/catalog.schema.json -d schema/example.json --spec=draft2020`
-  passes, and ten negative fixtures fail as intended: pins without a mainboard, pins
-  without a pin map source, an unknown `klipper_status`, a record-level
-  `psu_watts`, three X motors, two X motors on an AB machine, one X motor on an AWD
-  machine, `klipper_status` on a revision, `max_power` above 1, a source with no URL
-  scheme, and a non-ISO date.
-
-## Decisions
-
-- The catalog describes a machine **as it shipped**; a modification's own parts are
-  never catalog data.
-- `klipper_status` has four values, including `locked`, so "this one cannot be done"
-  is a publishable answer.
-- Consumers will pin a snapshot rather than a branch.
-- Deliberately excluded: bed wattage/PSU sizing, changer fit, toolhead-side wiring.
-- GPL-3.0.
-- Intended as shared, versioned data for every future repo, so consumers do not each
-  grow their own printer facts.
+- `schema/catalog.schema.json` — JSON Schema draft 2020-12. Requires `mainboard` and
+  `pin_map_source` when `pins` is present, confines `flash` and `klipper_status` to
+  enums, rejects unknown properties, and enforces the XY motor count from `drive`.
+- `schema/example.json` — placeholder fixture, must validate.
+- `.github/workflows/validate.yml` — runs the same check on every push to `main`, on
+  pull requests and on demand; actions pinned by SHA.
+- Validation is `npx --yes ajv-cli@5 validate -s schema/catalog.schema.json -d
+  schema/example.json -d "printers/*.json" --spec=draft2020`.
 
 ## Known gaps
 
-- No records yet. No verification workflow, no issue template, no CI: the schema
-  and the fixture are checked by hand with the command above.
-- The schema can enforce the XY motor count from `drive` but not that
-  `pins.z_motors` has as many entries as the record's `z_motors`; a consumer using Z
-  pins must check that itself. `docs/SPEC.md` says so.
-- Nothing here has been exercised against real hardware, and no record may claim
-  that it has.
+- No consumer reads this format. Nothing is pinned into `yudx-klipper` or the
+  generator.
+- The schema can enforce the XY motor count but not that `pins.z_motors` has as many
+  entries as the record's `z_motors`; a consumer must check that.
+- No verification workflow beyond "transcribed from a pinned source", no issue
+  template for new machines, no hardware checks of any record.
+- Only three records, all Voron-family or a Voron derivative. No `locked` or
+  `needs-board-swap` example exists yet, so those statuses are untested in practice.
 
 ## Next steps
 
-1. Add the first records from frames already described elsewhere: the Voron 2.4 /
-   Trident / Formbot class that `yudx-klipper` marks `prebuilt`, plus one or two
-   consumer machines with genuinely published pin maps.
-2. Revisit the schema after two or three real records; expect one revision of it.
-3. Wire a consumer to a pinned snapshot, with CI validating the records it pins.
+1. Record a machine with `klipper_status` other than `open` so the other statuses have
+   a worked example.
+2. Add two consumer CoreXY machines with published pin maps.
+3. Wire `yudx-klipper` to a pinned snapshot, with its CI validating the records it
+   pins.

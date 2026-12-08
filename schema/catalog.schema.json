@@ -132,8 +132,16 @@
         "revision": { "type": "string" },
         "mcu": { "type": "string", "minLength": 1 },
         "flash": {
-          "enum": ["sd", "dfu", "stlink", "serial-bootloader", "can-bootloader"],
-          "description": "How Klipper is written to this board."
+          "enum": [
+            "sd",
+            "dfu",
+            "stlink",
+            "serial-bootloader",
+            "can-bootloader",
+            "vendor-installed",
+            "unknown"
+          ],
+          "description": "How Klipper is written to this board. vendor-installed: the machine ships with Klipper and the owner never flashes it. unknown: not documented yet."
         },
         "notes": { "type": "string" }
       }
@@ -141,22 +149,26 @@
     "motor": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["stepper", "dir", "enable"],
+      "required": ["stepper", "dir"],
       "properties": {
         "stepper": { "type": "string", "minLength": 1 },
         "dir": { "type": "string", "minLength": 1 },
-        "enable": { "type": "string", "minLength": 1 },
-        "uart": {
-          "type": "array",
-          "items": { "type": "string", "minLength": 1 },
-          "minItems": 2,
-          "maxItems": 2
+        "enable": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Absent when the vendor configuration omits it, which means a shared or always-enabled driver."
+        },
+        "uart_pin": {
+          "type": "string",
+          "minLength": 1,
+          "description": "TMC2209-style UART control, one pin."
         },
         "spi": {
           "type": "array",
           "items": { "type": "string", "minLength": 1 },
           "minItems": 4,
-          "maxItems": 4
+          "maxItems": 4,
+          "description": "SPI control: chip select, clock, MOSI, MISO."
         }
       }
     },

@@ -84,9 +84,10 @@ A revision may override `build_volume_mm` when the volume really changed.
 }
 ```
 
-`flash` is one of `sd`, `dfu`, `stlink`, `serial-bootloader`, `can-bootloader`. It
-answers "how does the owner get Klipper onto this board", which is the step that
-stops most people.
+`flash` is one of `sd`, `dfu`, `stlink`, `serial-bootloader`, `can-bootloader`,
+`vendor-installed` (the machine ships with Klipper and the owner never flashes it)
+or `unknown`. It answers "how does the owner get Klipper onto this board", which is
+the step that stops most people.
 
 ## `klipper_status`
 
@@ -108,7 +109,7 @@ toolhead electronics are **not** catalog data. What the machine side still needs
 
 | Group | Contents |
 |---|---|
-| `x_motors` / `y_motors` | stepper, dir, enable, and the UART/SPI pair for the driver (1 entry each for AB, 2 for AWD) |
+| `x_motors` / `y_motors` | stepper, dir, enable when the vendor config sets one, and the driver's `uart_pin` or four SPI pins (1 entry each for AB, 2 for AWD) |
 | `z_motors` | same shape, one entry per Z motor |
 | `endstops` | x, y, and z (or the probe used for Z) |
 | `bed_heater` | pin, plus `max_power` when it is known to differ from 1.0 |
@@ -174,9 +175,9 @@ placeholders — illustrative shape only, not a claim about any printer.
       "label": "REV A",
       "mainboard": { "id": "example-board", "revision": "1.0", "mcu": "STM32F407", "flash": "dfu", "notes": "" },
       "pins": {
-        "x_motors": [{ "stepper": "PA0", "dir": "PA1", "enable": "PA2", "uart": ["PA3", "PA4"] }],
-        "y_motors": [{ "stepper": "PB0", "dir": "PB1", "enable": "PB2", "uart": ["PB3", "PB4"] }],
-        "z_motors": [{ "stepper": "PC0", "dir": "PC1", "enable": "PC2", "uart": ["PC3", "PC4"] }],
+        "x_motors": [{ "stepper": "PA0", "dir": "PA1", "enable": "PA2", "uart_pin": "PA3" }],
+        "y_motors": [{ "stepper": "PB0", "dir": "PB1", "enable": "PB2", "uart_pin": "PB3" }],
+        "z_motors": [{ "stepper": "PC0", "dir": "PC1", "enable": "PC2", "uart_pin": "PC4" }],
         "endstops": { "x": "PD0", "y": "PD1", "z": "PD2" },
         "bed_heater": { "pin": "PA8", "max_power": 1.0 },
         "bed_thermistor": { "pin": "PC5", "sensor_type": "EPCOS 100K B57560G104F" },
@@ -208,6 +209,24 @@ into a config automatically.
    generates a config.
 3. **The schema comes before the first record.** Records-first would let whatever
    they happen to contain become the format by accident. [`schema/catalog.schema.json`](../schema/catalog.schema.json)
-   is v0 and is expected to be revised once two or three real machines are recorded.
-   It uses patterns rather than `format` keywords, so a plain AJV install validates
-   it without a formats plugin.
+   is v0, revised once against the first three records (below). It uses patterns
+   rather than `format` keywords, so a plain AJV install validates it without a
+   formats plugin.
+
+## What the first three records changed
+
+The first records — Voron 2.4 350, Voron Trident 350, Sovol SV08, all transcribed
+from the manufacturer's published configuration — forced three corrections:
+
+- **`enable` became optional on a motor.** Both Voron configs omit `enable_pin` on one
+  Z driver; an absent enable means shared or always-enabled, and inventing a value
+  would have been a guess.
+- **`uart` became `uart_pin`, a single string.** A TMC2209 is controlled by one UART
+  pin; the earlier two-element pair matched no real board.
+- **`flash` gained `vendor-installed` and `unknown`.** A machine that ships with
+  Klipper is never flashed, and an undocumented board must be recordable as such
+  rather than forced into an invented method.
+
+A rule the records also settled: where a vendor config leaves a value commented out
+as a build-time choice — the Voron bed `heater_pin` and `sensor_type` — the field is
+absent and `notes` says why. Absent is not the same as unknown.

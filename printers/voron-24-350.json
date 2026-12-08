@@ -1,0 +1,49 @@
+{
+  "id": "voron-24-350",
+  "maker": "Voron Design",
+  "model": "Voron 2.4 (350 mm)",
+  "kinematics": "corexy",
+  "drive": "ab",
+  "gantry": "flying",
+  "build_volume_mm": { "x": 350, "y": 350, "z": 330 },
+  "z_motors": 4,
+  "klipper_status": "open",
+  "revisions": [
+    {
+      "id": "octopus-v1",
+      "label": "BigTreeTech Octopus V1, TMC2209 UART",
+      "mainboard": {
+        "id": "btt-octopus-v1",
+        "mcu": "STM32F446",
+        "flash": "sd",
+        "notes": "Vendor config targets the 32 KiB bootloader with a 12 MHz crystal; firmware.bin goes on an SD card."
+      },
+      "pins": {
+        "x_motors": [{ "stepper": "PF13", "dir": "!PF12", "enable": "!PF14", "uart_pin": "PC4" }],
+        "y_motors": [{ "stepper": "PG0", "dir": "!PG1", "enable": "!PF15", "uart_pin": "PD11" }],
+        "z_motors": [
+          { "stepper": "PF11", "dir": "!PG3", "enable": "!PG5", "uart_pin": "PC6" },
+          { "stepper": "PG4", "dir": "PC1", "uart_pin": "PC7" },
+          { "stepper": "PF9", "dir": "!PF10", "enable": "!PG2", "uart_pin": "PF2" },
+          { "stepper": "PC13", "dir": "PF0", "enable": "!PF1", "uart_pin": "PE4" }
+        ],
+        "endstops": { "x": "PG6", "y": "PG9", "z": "PG10" },
+        "controller_fans": ["PD12"]
+      },
+      "pin_map_source": {
+        "url": "https://github.com/VoronDesign/Voron-2/blob/a8b8ec915f7ba1e0d03601e2024e5aae2c736f01/firmware/klipper_configurations/Octopus/Voron2_Octopus_Config.cfg",
+        "note": "Vendor V2.4 config for the Octopus, pinned to the commit above."
+      }
+    }
+  ],
+  "provenance": {
+    "verified_by": null,
+    "verified_on": null,
+    "method": "pin map transcribed from the vendor's published Klipper configuration at the pinned commit; build volume from the Voron hardware documentation. Not checked on hardware.",
+    "sources": [
+      "https://github.com/VoronDesign/Voron-2/blob/a8b8ec915f7ba1e0d03601e2024e5aae2c736f01/firmware/klipper_configurations/Octopus/Voron2_Octopus_Config.cfg",
+      "http://docs.vorondesign.com/hardware.html"
+    ]
+  },
+  "notes": "The vendor config leaves heater_pin commented (PA3 for the default SSR wiring, PA1 for BED_OUT) and leaves sensor_type unset, because both depend on the bed and thermistor the builder orders. They are therefore absent here rather than guessed. One Z driver omits enable_pin, so its enable is shared or always on."
+}

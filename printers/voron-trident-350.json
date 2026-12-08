@@ -1,0 +1,49 @@
+{
+  "id": "voron-trident-350",
+  "maker": "Voron Design",
+  "model": "Voron Trident (350 mm)",
+  "kinematics": "corexy",
+  "drive": "ab",
+  "gantry": "fixed",
+  "build_volume_mm": { "x": 350, "y": 350, "z": 250 },
+  "z_motors": 3,
+  "klipper_status": "open",
+  "revisions": [
+    {
+      "id": "octopus-v1",
+      "label": "BigTreeTech Octopus V1, TMC2209 UART",
+      "mainboard": {
+        "id": "btt-octopus-v1",
+        "mcu": "STM32F446",
+        "flash": "sd",
+        "notes": "Vendor config targets the 32 KiB bootloader with a 12 MHz crystal; firmware.bin goes on an SD card."
+      },
+      "pins": {
+        "x_motors": [{ "stepper": "PF13", "dir": "!PF12", "enable": "!PF14", "uart_pin": "PC4" }],
+        "y_motors": [{ "stepper": "PG0", "dir": "!PG1", "enable": "!PF15", "uart_pin": "PD11" }],
+        "z_motors": [
+          { "stepper": "PF11", "dir": "!PG3", "enable": "!PG5", "uart_pin": "PC6" },
+          { "stepper": "PG4", "dir": "PC1", "uart_pin": "PC7" },
+          { "stepper": "PF9", "dir": "PF10", "enable": "!PG2", "uart_pin": "PF2" }
+        ],
+        "endstops": { "x": "PG6", "y": "PG9", "z": "PG10" },
+        "bed_heater": { "pin": "PA3", "max_power": 0.6 },
+        "controller_fans": ["PD12"]
+      },
+      "pin_map_source": {
+        "url": "https://github.com/VoronDesign/Voron-Trident/blob/e54b10bb382b21ff40d3e337f15d8fe6988aa183/Firmware/Octopus/Trident_Octopus_Config.cfg",
+        "note": "Vendor Trident config for the Octopus, pinned to the commit above."
+      }
+    }
+  ],
+  "provenance": {
+    "verified_by": null,
+    "verified_on": null,
+    "method": "pin map transcribed from the vendor's published Klipper configuration at the pinned commit; build volume from the repository's stated recommended sizes. Not checked on hardware.",
+    "sources": [
+      "https://github.com/VoronDesign/Voron-Trident/blob/e54b10bb382b21ff40d3e337f15d8fe6988aa183/Firmware/Octopus/Trident_Octopus_Config.cfg",
+      "https://github.com/VoronDesign/Voron-Trident"
+    ]
+  },
+  "notes": "Two Z drivers omit enable_pin in the vendor config, so their enable is shared or always on; recorded as absent rather than filled in. The bed thermistor type is left unset in the vendor config (it depends on the heater ordered with the kit), so it is not recorded here."
+}

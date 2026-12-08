@@ -1,0 +1,54 @@
+{
+  "id": "sovol-sv08",
+  "maker": "Sovol",
+  "model": "SV08",
+  "kinematics": "corexy",
+  "drive": "ab",
+  "gantry": "flying",
+  "build_volume_mm": { "x": 350, "y": 350, "z": 345 },
+  "z_motors": 4,
+  "klipper_status": "open",
+  "revisions": [
+    {
+      "id": "shipped",
+      "label": "as shipped, stock Klipper",
+      "mainboard": {
+        "id": "sovol-sv08-mainboard",
+        "mcu": "STM32F103",
+        "flash": "vendor-installed",
+        "notes": "Two STM32F103 boards: the main MCU and a second one, extra_mcu, that carries the probe and toolhead wiring. Klipper ships installed, so the owner does not flash either board to run the machine."
+      },
+      "pins": {
+        "x_motors": [{ "stepper": "PE2", "dir": "!PE0", "enable": "!PE3", "uart_pin": "PE1" }],
+        "y_motors": [{ "stepper": "PB8", "dir": "!PB6", "enable": "!PB9", "uart_pin": "PB7" }],
+        "z_motors": [
+          { "stepper": "PC0", "dir": "PE5", "enable": "!PC1", "uart_pin": "PE6" },
+          { "stepper": "PD3", "dir": "!PD1", "enable": "!PD4", "uart_pin": "PD2" },
+          { "stepper": "PD7", "dir": "PD5", "enable": "!PB5", "uart_pin": "PD6" },
+          { "stepper": "PD11", "dir": "!PD9", "enable": "!PD12", "uart_pin": "PD10" }
+        ],
+        "endstops": {
+          "x": "tmc2209_stepper_x: virtual_endstop",
+          "y": "tmc2209_stepper_y: virtual_endstop",
+          "z": "probe:z_virtual_endstop"
+        },
+        "bed_heater": { "pin": "PA0", "max_power": 1.0 },
+        "bed_thermistor": { "pin": "PC5", "sensor_type": "my_thermistor" }
+      },
+      "pin_map_source": {
+        "url": "https://github.com/Sovol3d/SV08/blob/6696cfe533437cacc8220984e0bcd24732b682e2/home/sovol/kiauh-backups/configs/240312-0858/printer_data/config/printer.cfg",
+        "note": "Vendor repository: a backup of the shipped printer_data config, pinned to the commit above."
+      }
+    }
+  ],
+  "provenance": {
+    "verified_by": null,
+    "verified_on": null,
+    "method": "pin map transcribed from the vendor's published printer.cfg at the pinned commit; build volume from the repository description. Not checked on hardware.",
+    "sources": [
+      "https://github.com/Sovol3d/SV08/blob/6696cfe533437cacc8220984e0bcd24732b682e2/home/sovol/kiauh-backups/configs/240312-0858/printer_data/config/printer.cfg",
+      "https://github.com/Sovol3d/SV08"
+    ]
+  },
+  "notes": "X and Y home sensorless on TMC2209 virtual endstops, and Z uses the probe as its endstop. The bed thermistor is vendor-defined inline as my_thermistor (100 K NTC: 25/50/100 C at 100000/18085.4/4762.6 ohm), not a stock Klipper sensor type. No frame fan is configured, so controller_fans is absent."
+}
