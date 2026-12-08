@@ -50,10 +50,20 @@ generator's layout presets, which plan a build rather than describe an existing 
 - **Toolhead-side wiring.** Hotend heater and thermistor, part fan, extruder stepper
   and probe pins are replaced by the modification.
 
+## Layout
+
+A record splits into identity and geometry at the top, and everything electrical —
+mainboard, pins, pin map source — on each **revision**, because a mid-production
+board swap invalidates a pin map.
+
 ## Where things are
 
-- [`docs/SPEC.md`](docs/SPEC.md) — the full record specification (draft; three open
-  questions are listed at its end).
+- [`docs/SPEC.md`](docs/SPEC.md) — the record specification, including the three
+  decisions that shaped it.
+- [`schema/catalog.schema.json`](schema/catalog.schema.json) — JSON Schema draft
+  2020-12 (v0).
+- [`schema/example.json`](schema/example.json) — fixture with placeholder values,
+  kept because it must validate.
 - `PROGRESS.md` — current state, updated every session.
 
 ## Licence

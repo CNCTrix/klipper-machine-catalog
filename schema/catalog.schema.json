@@ -1,0 +1,191 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/CNCTrix/corexy-klipper-catalog/schema/catalog.schema.json",
+  "title": "CoreXY Klipper machine record",
+  "description": "One prebuilt CoreXY or Monolith machine, described as shipped. Parts a modification replaces are not catalog data. A revision carries the board and pins, because a production board swap invalidates a pin map.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "maker",
+    "model",
+    "kinematics",
+    "drive",
+    "gantry",
+    "build_volume_mm",
+    "z_motors",
+    "klipper_status",
+    "revisions",
+    "provenance"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+      "description": "Stable slug, e.g. voron-24. Never reused."
+    },
+    "maker": { "type": "string", "minLength": 1 },
+    "model": { "type": "string", "minLength": 1 },
+    "kinematics": { "enum": ["corexy", "monolith"] },
+    "drive": { "enum": ["ab", "awd"] },
+    "gantry": { "enum": ["flying", "fixed"] },
+    "build_volume_mm": { "$ref": "#/$defs/volume" },
+    "z_motors": { "enum": [2, 3, 4] },
+    "klipper_status": { "$ref": "#/$defs/klipper_status" },
+    "revisions": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/revision" }
+    },
+    "provenance": { "$ref": "#/$defs/provenance" },
+    "notes": { "type": "string" }
+  },
+  "$defs": {
+    "millimetres": { "type": "number", "exclusiveMinimum": 0 },
+    "volume": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["x", "y", "z"],
+      "properties": {
+        "x": { "$ref": "#/$defs/millimetres" },
+        "y": { "$ref": "#/$defs/millimetres" },
+        "z": { "$ref": "#/$defs/millimetres" }
+      }
+    },
+    "klipper_status": {
+      "enum": ["open", "stock-board-capable", "needs-board-swap", "locked"],
+      "description": "open: vendor ships open firmware; stock-board-capable: proprietary firmware but the stock board is flashable with documented pins; needs-board-swap: the stock board cannot run Klipper; locked: the ecosystem will not run Klipper at all."
+    },
+    "revision": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id"],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Revision label, or 'unknown' when the shipped board is not known."
+        },
+        "label": { "type": "string" },
+        "notes": { "type": "string" },
+        "build_volume_mm": { "$ref": "#/$defs/volume" },
+        "mainboard": { "$ref": "#/$defs/mainboard" },
+        "pins": { "$ref": "#/$defs/pins" },
+        "pin_map_source": { "$ref": "#/$defs/pin_map_source" }
+      },
+      "dependentRequired": {
+        "pins": ["mainboard", "pin_map_source"]
+      }
+    },
+    "mainboard": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "mcu", "flash"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "revision": { "type": "string" },
+        "mcu": { "type": "string", "minLength": 1 },
+        "flash": {
+          "enum": ["sd", "dfu", "stlink", "serial-bootloader", "can-bootloader"],
+          "description": "How Klipper is written to this board."
+        },
+        "notes": { "type": "string" }
+      }
+    },
+    "motor": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["stepper", "dir", "enable"],
+      "properties": {
+        "stepper": { "type": "string", "minLength": 1 },
+        "dir": { "type": "string", "minLength": 1 },
+        "enable": { "type": "string", "minLength": 1 },
+        "uart": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 },
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "spi": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 },
+          "minItems": 4,
+          "maxItems": 4
+        }
+      }
+    },
+    "pins": {
+      "type": "object",
+      "description": "Only the pins that survive a tool-changer modification. Toolhead electronics belong to the modification.",
+      "additionalProperties": false,
+      "minProperties": 1,
+      "properties": {
+        "x_motors": { "type": "array", "items": { "$ref": "#/$defs/motor" }, "minItems": 1, "maxItems": 2 },
+        "y_motors": { "type": "array", "items": { "$ref": "#/$defs/motor" }, "minItems": 1, "maxItems": 2 },
+        "z_motors": { "type": "array", "items": { "$ref": "#/$defs/motor" }, "minItems": 1, "maxItems": 4 },
+        "endstops": {
+          "type": "object",
+          "additionalProperties": false,
+          "minProperties": 1,
+          "properties": {
+            "x": { "type": "string", "minLength": 1 },
+            "y": { "type": "string", "minLength": 1 },
+            "z": { "type": "string", "minLength": 1 }
+          }
+        },
+        "bed_heater": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["pin"],
+          "properties": {
+            "pin": { "type": "string", "minLength": 1 },
+            "max_power": { "type": "number", "exclusiveMinimum": 0, "maximum": 1 }
+          }
+        },
+        "bed_thermistor": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["pin", "sensor_type"],
+          "properties": {
+            "pin": { "type": "string", "minLength": 1 },
+            "sensor_type": { "type": "string", "minLength": 1 }
+          }
+        },
+        "controller_fans": {
+          "type": "array",
+          "items": { "type": "string" },
+          "minItems": 1
+        }
+      }
+    },
+    "pin_map_source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["url"],
+      "properties": {
+        "url": { "type": "string", "format": "uri" },
+        "note": { "type": "string" }
+      }
+    },
+    "provenance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["verified_by", "verified_on", "method", "sources"],
+      "properties": {
+        "verified_by": {
+          "type": ["string", "null"],
+          "description": "null marks the record unverified: displayable, never used to generate a config."
+        },
+        "verified_on": {
+          "type": ["string", "null"],
+          "format": "date"
+        },
+        "method": { "type": "string" },
+        "sources": {
+          "type": "array",
+          "items": { "type": "string", "format": "uri" }
+        }
+      }
+    }
+  }
+}

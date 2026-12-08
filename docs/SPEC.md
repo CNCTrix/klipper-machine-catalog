@@ -1,7 +1,7 @@
 # CoreXY Klipper Machine Catalog — Record Spec
 
-**Status:** draft for review. Nothing in `corexy-klipper-config-gen` or `yudx-klipper`
-reads this format yet.
+**Status:** draft, with the three open questions now decided (see [Decisions](#decisions)).
+Nothing in `corexy-klipper-config-gen` or `yudx-klipper` reads this format yet.
 
 ## Purpose
 
@@ -26,37 +26,53 @@ The record answers one question: *can this machine run Klipper, and on which pin
 The record describes the machine **as it shipped**, because that is what someone is
 converting. Anything a modification replaces is not catalog data.
 
-## The record
+## Layout: record and revision
+
+A record is split in two, because a printer is not one machine across its
+production run:
+
+- **Record level** — the facts that identify the machine and its geometry:
+  `id`, `maker`, `model`, `kinematics`, `drive`, `gantry`, `build_volume_mm`,
+  `z_motors`, `klipper_status`, `provenance`, `notes`.
+- **Revision level** — everything electrical, because a mid-production board swap is
+  exactly what invalidates a pin map: `mainboard`, `pins`, `pin_map_source`.
+
+A revision may override `build_volume_mm` when the volume really changed.
+
+## Record fields
 
 | Field | Type | Required | Notes |
 |---|---|---|---|
-| `id` | string (slug) | yes | Stable, e.g. `voron-24-r2`. Never reused. |
+| `id` | string (slug) | yes | Stable, e.g. `voron-24`. Never reused. |
 | `maker` | string | yes | Project or vendor name. |
 | `model` | string | yes | Marketing name as printed on the machine. |
-| `revisions` | array of revision | yes, ≥1 | Production revisions. Each may pin a different mainboard. |
 | `kinematics` | enum | yes | `corexy` \| `monolith` |
 | `drive` | enum | yes | `ab` \| `awd` |
 | `gantry` | enum | yes | `flying` \| `fixed` |
 | `build_volume_mm` | object | yes | `{ "x": n, "y": n, "z": n }` — usable volume, not frame size. |
 | `z_motors` | integer | yes | 2, 3 or 4. |
-| `mainboard` | object | yes | `{ id, revision, mcu, flash, notes }`. |
 | `klipper_status` | enum | yes | Four values, defined below. |
-| `pins` | object | no | Only the pins that survive the modification. Absent means "not documented yet". |
-| `pin_map_source` | object | when `pins` present | `{ url, note }` — where the pin map came from. |
+| `revisions` | array | yes, ≥1 | See below. Each carries its own board and pins. |
 | `provenance` | object | yes | Who checked it, when, how. |
 | `notes` | string | no | Anything a reviewer needs that the fields do not say. |
 
-### `revisions[]`
+## Revision fields
+
+| Field | Type | Required | Notes |
+|---|---|---|---|
+| `id` | string | yes | Revision label, or `"unknown"` when the shipped board is not known. |
+| `label` | string | no | Human label, e.g. `REV B`. |
+| `notes` | string | no | What changed at this revision. |
+| `build_volume_mm` | object | no | Override only when the volume differs. |
+| `mainboard` | object | yes when `pins` present | `{ id, revision, mcu, flash, notes }`. |
+| `pins` | object | no | Only the pins that survive a modification. Absent means "not documented yet". |
+| `pin_map_source` | object | yes when `pins` present | `{ url, note }` — where the pin map came from. |
 
 ```json
 { "id": "r2", "label": "REV B", "notes": "Board changed from X to Y at this revision." }
 ```
 
-A revision is required because vendors swap boards mid-production. If the shipped
-board is unknown, record the revision as `"unknown"` with a note, and leave `pins`
-out.
-
-### `mainboard`
+## `mainboard`
 
 ```json
 {
@@ -72,7 +88,7 @@ out.
 answers "how does the owner get Klipper onto this board", which is the step that
 stops most people.
 
-### `klipper_status`
+## `klipper_status`
 
 | Value | Meaning |
 |---|---|
@@ -81,6 +97,10 @@ stops most people.
 | `needs-board-swap` | The stock board cannot run Klipper; a replacement board is required. Name known swaps in `notes`. |
 | `locked` | The ecosystem will not run Klipper at all. Record it anyway — "this one cannot be done" is the answer someone needs before buying. |
 
+`klipper_status` sits on the record, not the revision: a board swap changes the
+pins, not whether the machine can run Klipper at all. When it differs per revision,
+say so in that revision's `notes`.
+
 ## Pins that survive a YUDX modification
 
 YUDX replaces the toolhead and adds a Hydra plus an optional toolhead board, so
@@ -88,7 +108,7 @@ toolhead electronics are **not** catalog data. What the machine side still needs
 
 | Group | Contents |
 |---|---|
-| `x_motors` / `y_motors` | stepper, dir, enable, and the UART/SPI pair for the driver (2 entries each for AB, 4 for AWD) |
+| `x_motors` / `y_motors` | stepper, dir, enable, and the UART/SPI pair for the driver (1 entry each for AB, 2 for AWD) |
 | `z_motors` | same shape, one entry per Z motor |
 | `endstops` | x, y, and z (or the probe used for Z) |
 | `bed_heater` | pin, plus `max_power` when it is known to differ from 1.0 |
@@ -97,6 +117,9 @@ toolhead electronics are **not** catalog data. What the machine side still needs
 
 Deliberately absent: hotend heater, hotend thermistor, part-cooling fan, extruder
 stepper, probe/toolhead board pins. The Hydra and the toolhead board own those.
+
+The schema cannot check that the number of motor entries matches `drive` and
+`z_motors`; a consumer doing anything with the pins must check that itself.
 
 ## Provenance
 
@@ -127,31 +150,38 @@ stepper, probe/toolhead board pins. The Hydra and the toolhead board own those.
 
 ## Example record
 
-Placeholder values — illustrative shape only, not a claim about any printer.
+[`schema/example.json`](../schema/example.json) is a fixture that must validate
+against [`schema/catalog.schema.json`](../schema/catalog.schema.json). Its values are
+placeholders — illustrative shape only, not a claim about any printer.
 
 ```json
 {
   "id": "example-corexy-350",
   "maker": "Example",
   "model": "CoreXY 350",
-  "revisions": [{ "id": "unknown", "label": "unknown", "notes": "Board varies; verify before generating." }],
   "kinematics": "corexy",
   "drive": "ab",
   "gantry": "flying",
   "build_volume_mm": { "x": 350, "y": 350, "z": 330 },
   "z_motors": 4,
-  "mainboard": { "id": "example-board", "revision": "1.0", "mcu": "STM32F407", "flash": "dfu", "notes": "" },
   "klipper_status": "stock-board-capable",
-  "pins": {
-    "x_motors": [{ "stepper": "PA0", "dir": "PA1", "enable": "PA2", "uart": ["PA3", "PA4"] }],
-    "y_motors": [{ "stepper": "PB0", "dir": "PB1", "enable": "PB2", "uart": ["PB3", "PB4"] }],
-    "z_motors": [{ "stepper": "PC0", "dir": "PC1", "enable": "PC2", "uart": ["PC3", "PC4"] }],
-    "endstops": { "x": "PD0", "y": "PD1", "z": "PD2" },
-    "bed_heater": { "pin": "PA8", "max_power": 1.0 },
-    "bed_thermistor": { "pin": "PC5", "sensor_type": "EPCOS 100K B57560G104F" },
-    "controller_fans": ["PB8"]
-  },
-  "pin_map_source": { "url": "https://example.com/pins.h", "note": "vendor Marlin source, pins.h" },
+  "revisions": [
+    {
+      "id": "r1",
+      "label": "REV A",
+      "mainboard": { "id": "example-board", "revision": "1.0", "mcu": "STM32F407", "flash": "dfu", "notes": "" },
+      "pins": {
+        "x_motors": [{ "stepper": "PA0", "dir": "PA1", "enable": "PA2", "uart": ["PA3", "PA4"] }],
+        "y_motors": [{ "stepper": "PB0", "dir": "PB1", "enable": "PB2", "uart": ["PB3", "PB4"] }],
+        "z_motors": [{ "stepper": "PC0", "dir": "PC1", "enable": "PC2", "uart": ["PC3", "PC4"] }],
+        "endstops": { "x": "PD0", "y": "PD1", "z": "PD2" },
+        "bed_heater": { "pin": "PA8", "max_power": 1.0 },
+        "bed_thermistor": { "pin": "PC5", "sensor_type": "EPCOS 100K B57560G104F" },
+        "controller_fans": ["PB8"]
+      },
+      "pin_map_source": { "url": "https://example.com/pins.h", "note": "vendor Marlin source, pins.h" }
+    }
+  ],
   "provenance": { "verified_by": null, "verified_on": null, "method": "", "sources": [] },
   "notes": "Example only."
 }
@@ -164,11 +194,15 @@ in the consuming repository, with its CI run against that snapshot. A record wit
 `pins` or with `verified_by: null` may be shown to a user but must never be turned
 into a config automatically.
 
-## Open points
+## Decisions
 
-1. Whether `mainboard` belongs per record or per revision (a revision that swaps the
-   board needs its own).
-2. Whether a record without pins should be publishable at all, or held back until a
-   pin map exists.
-3. Whether the JSON Schema is written before the first record or derived from the
-   first few.
+1. **Board and pins live on the revision.** A production board swap invalidates a pin
+   map, so a record-level board would be false for whichever revision the owner has.
+   Identity and geometry stay on the record; a revision may override the geometry.
+2. **A record may be published with no pins.** Board plus `klipper_status` already
+   answers "can this run Klipper", which is the question someone asks before buying.
+   The guarantee is on the consumer side: no pins, or `verified_by: null`, never
+   generates a config.
+3. **The schema comes before the first record.** Records-first would let whatever
+   they happen to contain become the format by accident. [`schema/catalog.schema.json`](../schema/catalog.schema.json)
+   is v0 and is expected to be revised once two or three real machines are recorded.

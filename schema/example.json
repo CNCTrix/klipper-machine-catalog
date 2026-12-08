@@ -1,0 +1,41 @@
+{
+  "id": "example-corexy-350",
+  "maker": "Example",
+  "model": "CoreXY 350",
+  "kinematics": "corexy",
+  "drive": "ab",
+  "gantry": "flying",
+  "build_volume_mm": { "x": 350, "y": 350, "z": 330 },
+  "z_motors": 4,
+  "klipper_status": "stock-board-capable",
+  "revisions": [
+    {
+      "id": "r1",
+      "label": "REV A",
+      "mainboard": {
+        "id": "example-board",
+        "revision": "1.0",
+        "mcu": "STM32F407",
+        "flash": "dfu",
+        "notes": "Placeholder values."
+      },
+      "pins": {
+        "x_motors": [{ "stepper": "PA0", "dir": "PA1", "enable": "PA2", "uart": ["PA3", "PA4"] }],
+        "y_motors": [{ "stepper": "PB0", "dir": "PB1", "enable": "PB2", "uart": ["PB3", "PB4"] }],
+        "z_motors": [
+          { "stepper": "PC0", "dir": "PC1", "enable": "PC2", "uart": ["PC3", "PC4"] },
+          { "stepper": "PC6", "dir": "PC7", "enable": "PC8", "uart": ["PC9", "PC10"] },
+          { "stepper": "PC11", "dir": "PC12", "enable": "PC13", "uart": ["PC14", "PC15"] },
+          { "stepper": "PD0", "dir": "PD1", "enable": "PD2", "uart": ["PD3", "PD4"] }
+        ],
+        "endstops": { "x": "PD8", "y": "PD9", "z": "PD10" },
+        "bed_heater": { "pin": "PA8", "max_power": 1.0 },
+        "bed_thermistor": { "pin": "PC5", "sensor_type": "EPCOS 100K B57560G104F" },
+        "controller_fans": ["PB8"]
+      },
+      "pin_map_source": { "url": "https://example.com/pins.h", "note": "Placeholder: vendor Marlin source, pins.h" }
+    }
+  ],
+  "provenance": { "verified_by": null, "verified_on": null, "method": "", "sources": [] },
+  "notes": "Fixture: placeholder values only, not a claim about any printer."
+}
