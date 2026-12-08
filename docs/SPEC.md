@@ -118,8 +118,11 @@ toolhead electronics are **not** catalog data. What the machine side still needs
 Deliberately absent: hotend heater, hotend thermistor, part-cooling fan, extruder
 stepper, probe/toolhead board pins. The Hydra and the toolhead board own those.
 
-The schema cannot check that the number of motor entries matches `drive` and
-`z_motors`; a consumer doing anything with the pins must check that itself.
+The schema enforces the XY count from `drive`: an AB record may list one X and one Y
+motor, an AWD record must list two of each. It cannot compare the length of
+`pins.z_motors` with the record's `z_motors`, because JSON Schema has no way to equate
+a sibling's value with an array length — a consumer using Z pins must check that
+itself.
 
 ## Provenance
 
@@ -206,3 +209,5 @@ into a config automatically.
 3. **The schema comes before the first record.** Records-first would let whatever
    they happen to contain become the format by accident. [`schema/catalog.schema.json`](../schema/catalog.schema.json)
    is v0 and is expected to be revised once two or three real machines are recorded.
+   It uses patterns rather than `format` keywords, so a plain AJV install validates
+   it without a formats plugin.

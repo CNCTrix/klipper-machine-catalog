@@ -40,6 +40,52 @@
     "provenance": { "$ref": "#/$defs/provenance" },
     "notes": { "type": "string" }
   },
+  "allOf": [
+    {
+      "if": {
+        "required": ["drive"],
+        "properties": { "drive": { "const": "ab" } }
+      },
+      "then": {
+        "properties": {
+          "revisions": {
+            "items": {
+              "properties": {
+                "pins": {
+                  "properties": {
+                    "x_motors": { "maxItems": 1 },
+                    "y_motors": { "maxItems": 1 }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "required": ["drive"],
+        "properties": { "drive": { "const": "awd" } }
+      },
+      "then": {
+        "properties": {
+          "revisions": {
+            "items": {
+              "properties": {
+                "pins": {
+                  "properties": {
+                    "x_motors": { "minItems": 2 },
+                    "y_motors": { "minItems": 2 }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  ],
   "$defs": {
     "millimetres": { "type": "number", "exclusiveMinimum": 0 },
     "volume": {
@@ -163,7 +209,11 @@
       "additionalProperties": false,
       "required": ["url"],
       "properties": {
-        "url": { "type": "string", "format": "uri" },
+        "url": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9+.-]*://\\S+$",
+          "description": "A link with a scheme; a bare path or a forum title is not a source."
+        },
         "note": { "type": "string" }
       }
     },
@@ -178,12 +228,12 @@
         },
         "verified_on": {
           "type": ["string", "null"],
-          "format": "date"
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
         },
         "method": { "type": "string" },
         "sources": {
           "type": "array",
-          "items": { "type": "string", "format": "uri" }
+          "items": { "type": "string", "pattern": "^[a-z][a-z0-9+.-]*://\\S+$" }
         }
       }
     }

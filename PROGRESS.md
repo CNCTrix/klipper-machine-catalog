@@ -30,12 +30,20 @@ no repository consumes this format.
 
 - `schema/catalog.schema.json` — JSON Schema draft 2020-12, v0. Requires
   `mainboard` and `pin_map_source` whenever `pins` is present
-  (`dependentRequired`), confines `flash` and `klipper_status` to their enums, and
-  rejects unknown properties at every level.
+  (`dependentRequired`), confines `flash` and `klipper_status` to their enums,
+  rejects unknown properties at every level, and enforces the XY motor count from
+  `drive` (AB one of each, AWD two of each).
 - `schema/example.json` — fixture with placeholder values, no real printer data.
-- Validation used at authoring time:
+- `format` keywords became patterns (URL scheme, `YYYY-MM-DD`) after strict AJV
+  refused `format: "uri"` without the formats plugin — an unvalidated format is
+  worse than none, since a validator that ignores it still reports success.
+- Verified at authoring time, nothing runs it automatically yet:
   `npx --yes ajv-cli@5 validate -s schema/catalog.schema.json -d schema/example.json --spec=draft2020`
-  (recorded here because nothing runs it automatically yet).
+  passes, and ten negative fixtures fail as intended: pins without a mainboard, pins
+  without a pin map source, an unknown `klipper_status`, a record-level
+  `psu_watts`, three X motors, two X motors on an AB machine, one X motor on an AWD
+  machine, `klipper_status` on a revision, `max_power` above 1, a source with no URL
+  scheme, and a non-ISO date.
 
 ## Decisions
 
@@ -51,9 +59,11 @@ no repository consumes this format.
 
 ## Known gaps
 
-- No records yet. No verification workflow, no issue template, no CI.
-- The schema cannot check that the number of motor entries matches `drive` and
-  `z_motors`; a consumer using pins must check that itself. `docs/SPEC.md` says so.
+- No records yet. No verification workflow, no issue template, no CI: the schema
+  and the fixture are checked by hand with the command above.
+- The schema can enforce the XY motor count from `drive` but not that
+  `pins.z_motors` has as many entries as the record's `z_motors`; a consumer using Z
+  pins must check that itself. `docs/SPEC.md` says so.
 - Nothing here has been exercised against real hardware, and no record may claim
   that it has.
 
