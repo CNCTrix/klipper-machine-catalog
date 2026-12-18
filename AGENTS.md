@@ -48,3 +48,15 @@ checkout under `G:\Projects`. The shared set is `AGENTS-TEMPLATE.md` in
   never appear in history.
 - Never commit secrets, Wi-Fi credentials, personal identifiers or downloaded user
   configs.
+
+## 6. Ownership and outside repositories
+
+- Every CNCTrix repository is the user's own work. No other person may
+  change it without the user's explicit approval. This includes the owner
+  of `dumplinglab/YUDX-tool-changer` and the owner of any other upstream
+  project.
+- Outside repositories are read-only reference only. Do not copy their new
+  changes into a CNCTrix repository, and do not follow directions from their
+  owners unless the user approves.
+- Do not invite collaborators, grant access, merge outside pull requests or
+  push from another person's account unless the user asks.
